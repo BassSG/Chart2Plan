@@ -1,6 +1,6 @@
 // Service Worker for Chart2Plan Scalping PWA (isolated scope: ./ )
 const CACHE_PREFIX = 'chart2plan-scalping-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v8';
+const CACHE_NAME = CACHE_PREFIX + 'v9';
 const SHELL_ASSETS = [
   './',
   './index.html',
