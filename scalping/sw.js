@@ -1,12 +1,13 @@
 // Service Worker for Chart2Plan Scalping PWA (isolated scope: ./ )
 const CACHE_PREFIX = 'chart2plan-scalping-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v7';
+const CACHE_NAME = CACHE_PREFIX + 'v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './app.js?v=6',
-  './icon.svg'
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -85,8 +86,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       tag: payload.tag,
-      icon: './icon.svg',
-      badge: './icon.svg',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
       data: { url: './' }
     })
   );
