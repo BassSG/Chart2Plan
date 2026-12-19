@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Chart2Plan | Scalping</title>
+  <meta name="description" content="Chart2Plan Scalping dashboard and Android PWA notification test shell">
+  <meta name="theme-color" content="#14b8a6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="C2P Scalping">
+  <meta name="application-name" content="C2P Scalping">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" href="../assets/icon-192.png">
+  <link rel="apple-touch-icon" href="../assets/icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      --bg: #0b121b;
+      --surface: #121c2a;
+      --surface-2: #182536;
+      --border: #25364d;
+      --text: #eef3f8;
+      --muted: #9cb0c6;
+      --accent: #14b8a6;
+      --accent-dark: #0d9488;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-right: auto;
+      white-space: nowrap;
+    }
+    .brand img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #06211d;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .icon-btn:active { opacity: 0.85; }
+    main {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+    .panel {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+    }
+    .panel[hidden] { display: none; }
+    .dashboard-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: var(--bg);
+    }
+    .notify-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+      display: grid;
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .card h2 {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .card p, .card li {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .card ul {
+      padding-left: 18px;
+      display: grid;
+      gap: 4px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      width: fit-content;
+    }
+    .badge.ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .stat .label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat .value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #06211d;
+    }
+    .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--muted);
+    }
+    .output[data-tone="ok"] { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+    .output[data-tone="warn"] { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    code {
+      background: rgba(255,255,255,0.06);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 12px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../assets/icon-192.png" alt="Chart2Plan Scalping">
+      <span>Scalping</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="สลับมุมมอง">
+      <button id="tab-dashboard" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-dashboard">แดชบอร์ด</button>
+      <button id="tab-notify" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-notify">แจ้งเตือน</button>
+    </nav>
+    <button id="btn-install" class="icon-btn" type="button">ติดตั้ง</button>
+    <a class="icon-btn" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เต็มจอ</a>
+  </header>
+
+  <main>
+    <section id="panel-dashboard" class="panel" role="tabpanel" aria-labelledby="tab-dashboard">
+      <iframe
+        class="dashboard-frame"
+        title="Chart2Plan Scalping Dashboard"
+        src="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec"
+        allow="clipboard-read; clipboard-write; fullscreen"
+        allowfullscreen
+      ></iframe>
+    </section>
+
+    <section id="panel-notify" class="panel" role="tabpanel" aria-labelledby="tab-notify" hidden>
+      <div class="notify-wrap">
+        <div class="card">
+          <span class="badge ok">Apps Script v13 · Worker v22 (ลดแจ้งเตือนติดตาม)</span>
+          <h2>สถานะแอปและการติดตั้งบน Android</h2>
+          <p>หน้านี้แยก path ไว้ที่ <code>/Chart2Plan/scalping/</code> เพื่อไม่ทับเว็บหลัก <code>Chart2Plan | Allindy + Fibo</code> ที่หน้าแรก</p>
+          <div class="grid-2">
+            <div class="stat">
+              <div class="label">โหมดการเปิด</div>
+              <div class="value" id="install-state">กำลังตรวจ...</div>
+            </div>
+            <div class="stat">
+              <div class="label">Service Worker</div>
+              <div class="value" id="sw-status">กำลังลงทะเบียน...</div>
+            </div>
+            <div class="stat">
+              <div class="label">สิทธิ์แจ้งเตือนเครื่องนี้</div>
+              <div class="value" id="notif-perm">กำลังตรวจ...</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="btn-local-notif" class="btn btn-primary" type="button">ทดสอบแจ้งเตือนในเครื่อง</button>
+            <a class="btn btn-secondary" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เปิดแดชบอร์ดแยกแท็บ</a>
+          </div>
+          <div id="local-output" class="output" data-tone="info">กดปุ่ม "ทดสอบแจ้งเตือนในเครื่อง" เพื่อตรวจสิทธิ์ Notification บนอุปกรณ์นี้ (ไม่ใช่ FCM Push จากเซิร์ฟเวอร์)</div>
+        </div>
+
+        <div class="card">
+          <span class="badge">ข้อจำกัดสำคัญ: ยังไม่เชื่อม Push จริงจากหน้านี้</span>
+          <h2>ทำไมหน้า GitHub Pages ยังยิง Push จริงผ่าน Worker v22 ไม่ได้</h2>
+          <ul>
+            <li>Worker v22 รับเฉพาะ <code>POST</code> (เปิด <code>GET /</code> จะคืน <code>405</code>)</li>
+            <li>ตรวจ Origin ต้องตรงกับโดเมน Worker (<code>Origin === url.origin</code>) จึงปฏิเสธคำขอข้ามโดเมนจาก <code>basssg.github.io</code> ด้วย <code>403</code></li>
+            <li>ใช้คุกกี้ล็อกอิน <code>__Host-c2p</code> แบบ <code>SameSite=Strict</code> และไม่มี header CORS</li>
+            <li><code>/api/push/test</code> ต้องมีข้อมูล Web Push subscription ของเครื่องนั้น (<code>fcm.googleapis.com</code>) และไม่สามารถส่งจากเครื่องอื่นแทนได้</li>
+          </ul>
+          <p>หากต้องการปุ่มส่ง Push จริงถึงมือถือจากหน้านี้ ต้องได้รับอนุมัติให้เพิ่มหน้า PWA ใต้โดเมนเดียวกับ Worker หรือปรับตั้งค่าโดเมน/auth/CORS ของ Worker production</p>
+        </div>
+
+        <div class="card">
+          <h2>จำลองเส้นทาง <code>/api/push/test</code> (Mock ตามสัญญา Worker v22)</h2>
+          <p>ทดสอบรูปแบบคำขอและคำตอบแบบออฟไลน์ในเบราว์เซอร์เท่านั้น ไม่มีการส่ง Push จริง ไม่สร้างแผนปลอม และไม่แตะระบบจริง</p>
+          <div class="actions">
+            <button id="btn-mock-test" class="btn btn-secondary" type="button">จำลองเรียกสำเร็จ (200 Mock)</button>
+            <button id="btn-mock-cross-origin" class="btn btn-secondary" type="button">จำลองเรียกข้ามโดเมน (403)</button>
+          </div>
+          <div id="mock-output" class="output" data-tone="info">ยังไม่ได้รันการจำลอง</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
