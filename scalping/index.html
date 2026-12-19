@@ -111,19 +111,36 @@
       overflow-y: auto;
     }
     .panel[hidden] { display: none; }
-    .dashboard-frame {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-      background: var(--bg);
-    }
-    .notify-wrap {
+    .launcher-wrap, .notify-wrap {
       max-width: 720px;
       margin: 0 auto;
       padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
       display: grid;
       gap: 12px;
+    }
+    .hero-card {
+      background: linear-gradient(160deg, rgba(20, 184, 166, 0.14), rgba(18, 28, 42, 0.96) 55%);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      border-radius: 16px;
+      padding: 20px 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .hero-card h1 {
+      font-size: 20px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+    .hero-card p {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .hero-cta {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 15px;
+      border-radius: 12px;
     }
     .card {
       background: var(--surface);
@@ -250,13 +267,27 @@
 
   <main>
     <section id="panel-dashboard" class="panel" role="tabpanel" aria-labelledby="tab-dashboard">
-      <iframe
-        class="dashboard-frame"
-        title="Chart2Plan Scalping Dashboard"
-        src="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec"
-        allow="clipboard-read; clipboard-write; fullscreen"
-        allowfullscreen
-      ></iframe>
+      <div class="launcher-wrap">
+        <div class="hero-card">
+          <span class="badge ok">Apps Script v13 · พร้อมเปิดใช้งาน</span>
+          <h1>Chart2Plan Scalping Dashboard</h1>
+          <p>แดชบอร์ดจริงเปิดแบบเต็มหน้าเพื่อหลีกเลี่ยงข้อจำกัด <code>X-Frame-Options: sameorigin</code> ของ Google Apps Script ที่ไม่อนุญาตให้ฝังในกรอบ iframe</p>
+          <a class="btn btn-primary hero-cta" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" rel="noopener noreferrer">เปิดแดชบอร์ด Apps Script v13 เต็มหน้า</a>
+          <div class="actions">
+            <a class="btn btn-secondary" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เปิดในแท็บใหม่</a>
+            <button class="btn btn-secondary" type="button" onclick="document.getElementById('tab-notify').click()">ไปแท็บแจ้งเตือน (PWA)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>สถานะระบบที่เชื่อมกับหน้านี้</h2>
+          <ul>
+            <li>หน้านี้แยกอยู่ที่ <code>/Chart2Plan/scalping/</code> ไม่กระทบหน้าหลัก <code>Chart2Plan | Allindy + Fibo</code></li>
+            <li>Worker v22 (ลดแจ้งเตือนติดตาม Entry/TP/SL) และ Apps Script v13 คงไว้ตามเดิม</li>
+            <li>การทดสอบแจ้งเตือนในแท็บ <strong>แจ้งเตือน</strong> เป็นการตรวจสิทธิ์ในเครื่องและ Mock ตามสัญญา Worker v22</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section id="panel-notify" class="panel" role="tabpanel" aria-labelledby="tab-notify" hidden>
