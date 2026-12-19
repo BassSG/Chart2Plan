@@ -1,335 +1,330 @@
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) {
-    module.exports = factory();
-  } else {
-    root.C2PScalpingApp = factory();
-  }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+(function () {
   'use strict';
 
-  const DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec';
-  const PUSH_TEST_ID_RE = /^test-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-  const PUSH_PATH_RE = /^\/(fcm\/send|wp)\/[\w:%.-]+$/;
-  const P256DH_RE = /^[\w-]{87}$/;
-  const AUTH_RE = /^[\w-]{22}$/;
-  const TEST_STAGES = ['browser', 'browser_blocked', 'android', 'android_blocked', 'android_error'];
+  const WORKER_URL = 'https://chart2plan-scalping.bass1135.workers.dev';
+  const SESSION_KEY = 'c2p_scalping_token';
+  const READ_ONLY_METHODS = new Set([
+    'getScalpingHistory',
+    'getScalpingRound',
+    'getScalpingAiSettings',
+    'getScalpingTotalCost'
+  ]);
 
-  function validateSubscriptionContract(data) {
-    if (!data || typeof data.endpoint !== 'string' || data.endpoint.length > 500) {
-      return { ok: false, error: 'endpoint ต้องเป็นข้อความยาวไม่เกิน 500 ตัวอักษร' };
-    }
-    let target;
+  let currentToken = '';
+  let deferredPrompt = null;
+  let swReg = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function getStoredToken() {
+    try { return sessionStorage.getItem(SESSION_KEY) || ''; } catch (_) { return ''; }
+  }
+  function setStoredToken(token) {
+    currentToken = token || '';
     try {
-      target = new URL(data.endpoint);
-    } catch (_) {
-      return { ok: false, error: 'รูปแบบ endpoint ไม่ถูกต้อง' };
-    }
-    if (
-      target.origin !== 'https://fcm.googleapis.com' ||
-      target.username ||
-      target.password ||
-      !PUSH_PATH_RE.test(target.pathname) ||
-      target.search ||
-      target.hash
-    ) {
-      return { ok: false, error: 'endpoint ต้องเป็น https://fcm.googleapis.com/(fcm/send|wp)/... ตามสัญญา Worker v22' };
-    }
-    const keys = data.keys || {};
-    if (typeof keys.p256dh !== 'string' || !P256DH_RE.test(keys.p256dh)) {
-      return { ok: false, error: 'keys.p256dh ต้องเป็น base64url ยาว 87 ตัวอักษร' };
-    }
-    if (typeof keys.auth !== 'string' || !AUTH_RE.test(keys.auth)) {
-      return { ok: false, error: 'keys.auth ต้องเป็น base64url ยาว 22 ตัวอักษร' };
-    }
-    return { ok: true, endpoint: target.href };
+      if (token) sessionStorage.setItem(SESSION_KEY, token);
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch (_) {}
   }
 
-  function createMockUuid() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID();
+  function showTab(name) {
+    const loggedIn = Boolean(currentToken);
+    const tabs = ['overview', 'history', 'rules', 'notify'];
+    for (const t of tabs) {
+      const btn = $('tab-' + t);
+      if (btn) btn.setAttribute('aria-selected', t === name ? 'true' : 'false');
     }
-    return '00000000-0000-4000-8000-000000000001';
-  }
+    const loginView = $('login-view');
+    const logoutBtn = $('btn-logout');
+    if (logoutBtn) logoutBtn.hidden = !loggedIn;
 
-  function createMockPushClient(options = {}) {
-    const loggedIn = options.loggedIn !== false;
-    const sameOrigin = options.sameOrigin !== false;
-    const nowFn = options.now || (() => Date.now());
-    const receipts = new Map();
-
-    async function postPushTest(payload) {
-      if (!sameOrigin) {
-        return { status: 403, body: { error: 'Origin not allowed (Cross-origin จาก GitHub Pages ไป Worker v22 ถูกปฏิเสธตามนโยบาย Same-Origin)' } };
-      }
-      if (!loggedIn) {
-        return { status: 401, body: { error: 'กรุณาเข้าสู่ระบบ (ต้องมี cookie __Host-c2p แบบ SameSite=Strict)' } };
-      }
-      const check = validateSubscriptionContract(payload);
-      if (!check.ok) {
-        return { status: 400, body: { error: check.error } };
-      }
-      const id = typeof payload.testId === 'string' && PUSH_TEST_ID_RE.test(payload.testId)
-        ? payload.testId
-        : 'test-' + createMockUuid();
-      const deadline = Math.floor(nowFn() / 1000) + 180;
-      const receipt = payload.expectAndroid === true
-        ? id + '.' + deadline + '.' + '0'.repeat(64)
-        : undefined;
-      if (receipt) {
-        receipts.set(receipt, {
-          browser: true,
-          mockOnly: true,
-          expiresAtMs: deadline * 1000
-        });
-      }
-      return {
-        status: 200,
-        body: {
-          ok: true,
-          mock: true,
-          id,
-          receipt
-        }
-      };
-    }
-
-    async function postPushTestStatus(payload) {
-      if (!sameOrigin) {
-        return { status: 403, body: { error: 'Origin not allowed' } };
-      }
-      if (!loggedIn) {
-        return { status: 401, body: { error: 'กรุณาเข้าสู่ระบบ' } };
-      }
-      const receipt = payload && payload.receipt;
-      const entry = typeof receipt === 'string' ? receipts.get(receipt) : null;
-      if (!entry || entry.expiresAtMs <= nowFn()) {
-        return { status: 400, body: { error: 'ข้อความทดสอบหมดเวลา' } };
-      }
-      return {
-        status: 200,
-        body: {
-          browser: true,
-          mock: true
-        }
-      };
-    }
-
-    return { postPushTest, postPushTestStatus };
-  }
-
-  function buildSampleMockSubscription() {
-    return {
-      endpoint: 'https://fcm.googleapis.com/fcm/send/mock-device-token',
-      keys: {
-        p256dh: 'B' + 'a'.repeat(86),
-        auth: 'A' + 'b'.repeat(21)
-      },
-      expectAndroid: true
-    };
-  }
-
-  function shouldAutoOpenDashboard(search) {
-    const params = new URLSearchParams(search || '');
-    return params.get('tab') !== 'notify' && params.get('menu') !== '1';
-  }
-
-  function initBrowserUi() {
-    if (typeof document === 'undefined') return;
-
-    if (shouldAutoOpenDashboard(window.location.search)) {
-      window.location.replace(DASHBOARD_URL);
+    if (name === 'notify') {
+      if (loginView) loginView.hidden = true;
+      $('panel-overview').hidden = true;
+      $('panel-history').hidden = true;
+      $('panel-rules').hidden = true;
+      $('panel-notify').hidden = false;
+      updatePwaStatus();
       return;
     }
 
-    const tabDashboard = document.getElementById('tab-dashboard');
-    const tabNotify = document.getElementById('tab-notify');
-    const panelDashboard = document.getElementById('panel-dashboard');
-    const panelNotify = document.getElementById('panel-notify');
-    const btnInstall = document.getElementById('btn-install');
-    const btnLocalNotif = document.getElementById('btn-local-notif');
-    const btnMockTest = document.getElementById('btn-mock-test');
-    const btnMockCrossOrigin = document.getElementById('btn-mock-cross-origin');
-    const swStatusEl = document.getElementById('sw-status');
-    const notifPermEl = document.getElementById('notif-perm');
-    const installStateEl = document.getElementById('install-state');
-    const mockOutputEl = document.getElementById('mock-output');
-    const localOutputEl = document.getElementById('local-output');
-
-    let deferredPrompt = null;
-    let swRegistration = null;
-
-    function setActiveTab(name) {
-      const showNotify = name === 'notify';
-      panelDashboard.hidden = showNotify;
-      panelNotify.hidden = !showNotify;
-      tabDashboard.setAttribute('aria-selected', String(!showNotify));
-      tabNotify.setAttribute('aria-selected', String(showNotify));
-      tabDashboard.classList.toggle('active', !showNotify);
-      tabNotify.classList.toggle('active', showNotify);
+    if (!loggedIn) {
+      if (loginView) loginView.hidden = false;
+      $('panel-overview').hidden = true;
+      $('panel-history').hidden = true;
+      $('panel-rules').hidden = true;
+      $('panel-notify').hidden = true;
+      return;
     }
 
-    function updateEnvStatus() {
-      const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-      if (installStateEl) {
-        installStateEl.textContent = isStandalone ? 'ติดตั้งแล้ว (Standalone)' : 'เปิดในเบราว์เซอร์';
+    if (loginView) loginView.hidden = true;
+    $('panel-overview').hidden = name !== 'overview';
+    $('panel-history').hidden = name !== 'history';
+    $('panel-rules').hidden = name !== 'rules';
+    $('panel-notify').hidden = true;
+  }
+
+  async function rpc(name, args) {
+    if (!READ_ONLY_METHODS.has(name)) {
+      throw new Error('Blocked non-read-only RPC: ' + name);
+    }
+    const res = await fetch(WORKER_URL + '/api/rpc', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + currentToken
+      },
+      body: JSON.stringify({ name, args: args || [] })
+    });
+    if (res.status === 401) {
+      setStoredToken('');
+      showTab('overview');
+      const err = $('login-error');
+      if (err) {
+        err.textContent = 'เซสชันหมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่';
+        err.hidden = false;
       }
-      if (notifPermEl) {
-        if (!('Notification' in window)) {
-          notifPermEl.textContent = 'เบราว์เซอร์นี้ไม่รองรับ';
-        } else if (Notification.permission === 'granted') {
-          notifPermEl.textContent = 'อนุญาตแล้ว';
-        } else if (Notification.permission === 'denied') {
-          notifPermEl.textContent = 'ถูกปิดกั้น';
-        } else {
-          notifPermEl.textContent = 'ยังไม่ขอสิทธิ์';
+      throw new Error('UNAUTHORIZED');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderKv(container, pairs) {
+    container.innerHTML = '<div class="kv-list">' +
+      pairs.map(([k, v]) => `<div class="kv-row"><span class="kv-key">${escapeHtml(k)}</span><span class="kv-val">${escapeHtml(v)}</span></div>`).join('') +
+      '</div>';
+  }
+
+  function renderRoundDetail(round) {
+    const el = $('latest-round');
+    if (!round || typeof round !== 'object') {
+      el.textContent = 'ยังไม่มีข้อมูลรอบที่เลือก';
+      return;
+    }
+    const plan = round.plan || round.facts?.plan || null;
+    const ai = round.ai || round.facts?.ai || null;
+    const pairs = [
+      ['แถว (Round)', round.row ?? '—'],
+      ['เวลา', round.timeText || round.timestamp || '—'],
+      ['สถานะ', round.status || round.facts?.status || '—'],
+      ['ฝั่งแผน', plan?.type || plan?.side || '—'],
+      ['Entry / SL / TP', plan ? `${plan.entry ?? '—'} / ${plan.sl ?? '—'} / ${plan.tp ?? '—'}` : '—'],
+      ['Net RR', Number.isFinite(plan?.netRR) ? plan.netRR.toFixed(2) : '—'],
+      ['โมเดล AI', ai?.reportedModel || ai?.model || '—'],
+      ['สถานะ AI', ai?.status || '—'],
+      ['สรุป / เหตุผล', ai?.summary || round.reason || round.facts?.reason || '—']
+    ];
+    renderKv(el, pairs);
+  }
+
+  function renderHistory(historyData) {
+    const tbody = $('history-body');
+    const items = Array.isArray(historyData?.rows)
+      ? historyData.rows
+      : Array.isArray(historyData?.items)
+        ? historyData.items
+        : Array.isArray(historyData)
+          ? historyData
+          : [];
+    $('stat-rounds').textContent = String(items.length);
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted">ยังไม่มีประวัติรอบจากหลังบ้าน</td></tr>';
+      return [];
+    }
+    tbody.innerHTML = items.map((r) => {
+      const row = r.row ?? '';
+      const time = r.timeText || r.at || r.timestamp || '—';
+      const status = r.status || '—';
+      const side = r.side || r.type || '—';
+      const ai = r.aiStatus || r.ai?.status || '—';
+      const outcome = r.outcome || r.trackingStatus || '—';
+      return `<tr class="row-click" data-row="${escapeHtml(row)}">
+        <td>${escapeHtml(row)}</td>
+        <td>${escapeHtml(time)}</td>
+        <td>${escapeHtml(status)}</td>
+        <td>${escapeHtml(side)}</td>
+        <td>${escapeHtml(ai)}</td>
+        <td>${escapeHtml(outcome)}</td>
+      </tr>`;
+    }).join('');
+    tbody.querySelectorAll('tr[data-row]').forEach((tr) => {
+      tr.addEventListener('click', async () => {
+        const rowNum = Number(tr.getAttribute('data-row'));
+        if (!Number.isFinite(rowNum)) return;
+        showTab('overview');
+        $('status-msg').textContent = `กำลังโหลดรายละเอียดรอบ ${rowNum}...`;
+        try {
+          const detail = await rpc('getScalpingRound', [rowNum]);
+          renderRoundDetail(detail);
+          $('status-msg').textContent = `แสดงรอบ ${rowNum} (ข้อมูลจริงจาก Worker v23)`;
+        } catch (err) {
+          if (err.message !== 'UNAUTHORIZED') {
+            $('status-msg').textContent = 'โหลดรายละเอียดไม่สำเร็จ: ' + err.message;
+          }
         }
+      });
+    });
+    return items;
+  }
+
+  async function loadDashboard() {
+    if (!currentToken) return;
+    $('status-msg').textContent = 'กำลังดึงข้อมูลจริงแบบอ่านอย่างเดียว...';
+    const [aiRes, costRes, histRes] = await Promise.allSettled([
+      rpc('getScalpingAiSettings', []),
+      rpc('getScalpingTotalCost', []),
+      rpc('getScalpingHistory', [])
+    ]);
+
+    if (aiRes.status === 'fulfilled') {
+      const ai = aiRes.value || {};
+      $('stat-model').textContent = ai.model || '—';
+    }
+    if (costRes.status === 'fulfilled') {
+      const c = costRes.value || {};
+      const usd = Number.isFinite(c.usd) ? c.usd : Number.isFinite(c.totalUsd) ? c.totalUsd : null;
+      $('stat-cost').textContent = usd !== null ? '$' + usd.toFixed(4) : '—';
+    }
+    if (histRes.status === 'fulfilled') {
+      const items = renderHistory(histRes.value);
+      const firstRow = items[0]?.row;
+      if (Number.isFinite(Number(firstRow))) {
+        try {
+          const detail = await rpc('getScalpingRound', [Number(firstRow)]);
+          renderRoundDetail(detail);
+        } catch (_) {}
       }
+      $('status-msg').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH') + ' (อ่านอย่างเดียว)';
+    } else if (histRes.reason?.message !== 'UNAUTHORIZED') {
+      $('status-msg').textContent = 'โหลดประวัติไม่สำเร็จ: ' + (histRes.reason?.message || 'Unknown error');
     }
+  }
 
-    function showResult(el, text, tone) {
-      if (!el) return;
-      el.textContent = text;
-      el.dataset.tone = tone || 'info';
+  function updatePwaStatus() {
+    if ($('sw-status')) {
+      $('sw-status').textContent = swReg ? 'พร้อมใช้งาน (/scalping/)' : 'ยังไม่ลงทะเบียน';
     }
-
-    if (tabDashboard) tabDashboard.addEventListener('click', () => setActiveTab('dashboard'));
-    if (tabNotify) tabNotify.addEventListener('click', () => setActiveTab('notify'));
-
-    if (new URLSearchParams(window.location.search).get('tab') === 'notify') {
-      setActiveTab('notify');
+    if ($('notif-perm')) {
+      const p = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+      $('notif-perm').textContent = p === 'granted' ? 'อนุญาตแล้ว' : p === 'denied' ? 'ถูกปิดกั้น' : 'ยังไม่ได้ขอสิทธิ์';
     }
+  }
 
-    window.addEventListener('beforeinstallprompt', (event) => {
-      event.preventDefault();
-      deferredPrompt = event;
-      if (btnInstall) btnInstall.disabled = false;
+  async function init() {
+    currentToken = getStoredToken();
+
+    ['overview', 'history', 'rules', 'notify'].forEach((name) => {
+      const btn = $('tab-' + name);
+      if (btn) btn.addEventListener('click', () => showTab(name));
+    });
+    const loginNotifyBtn = $('btn-login-notify');
+    if (loginNotifyBtn) loginNotifyBtn.addEventListener('click', () => showTab('notify'));
+
+    const logoutBtn = $('btn-logout');
+    if (logoutBtn) logoutBtn.addEventListener('click', () => {
+      setStoredToken('');
+      showTab('overview');
     });
 
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
-      updateEnvStatus();
-    });
+    const refreshBtn = $('btn-refresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', loadDashboard);
+    const refreshHistBtn = $('btn-refresh-history');
+    if (refreshHistBtn) refreshHistBtn.addEventListener('click', loadDashboard);
 
-    if (btnInstall) {
-      btnInstall.addEventListener('click', async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice.catch(() => null);
-          deferredPrompt = null;
-          updateEnvStatus();
-        } else {
-          setActiveTab('notify');
-          showResult(
-            localOutputEl,
-            'บน Chrome (Android): แตะเมนู ⋮ มุมขวาบน แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"',
-            'info'
-          );
+    const form = $('login-form');
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = ($('login-code').value || '').trim();
+        const err = $('login-error');
+        err.hidden = true;
+        if (!code) return;
+        $('btn-login').disabled = true;
+        try {
+          const res = await fetch(WORKER_URL + '/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.token) {
+            err.textContent = data.error || 'รหัสเข้าแอปไม่ถูกต้อง';
+            err.hidden = false;
+            return;
+          }
+          setStoredToken(data.token);
+          $('login-code').value = '';
+          showTab('overview');
+          await loadDashboard();
+        } catch (ex) {
+          err.textContent = 'เชื่อมต่อ Worker ไม่สำเร็จ: ' + ex.message;
+          err.hidden = false;
+        } finally {
+          $('btn-login').disabled = false;
         }
       });
     }
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', async () => {
-        try {
-          swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-          if (swStatusEl) swStatusEl.textContent = 'พร้อมใช้งาน (scope: /scalping/)';
-        } catch (err) {
-          if (swStatusEl) swStatusEl.textContent = 'ลงทะเบียนไม่สำเร็จ: ' + (err && err.message ? err.message : 'ไม่ทราบสาเหตุ');
-        }
-      });
-    } else if (swStatusEl) {
-      swStatusEl.textContent = 'เบราว์เซอร์นี้ไม่รองรับ Service Worker';
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        swReg = reg;
+        updatePwaStatus();
+      }).catch(() => updatePwaStatus());
     }
-
-    if (btnLocalNotif) {
-      btnLocalNotif.addEventListener('click', async () => {
-        if (!('Notification' in window)) {
-          showResult(localOutputEl, 'เบราว์เซอร์นี้ไม่รองรับ Notification API', 'warn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if ($('btn-install')) $('btn-install').hidden = false;
+    });
+    if ($('btn-install')) {
+      $('btn-install').addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice.catch(() => {});
+        deferredPrompt = null;
+        $('btn-install').hidden = true;
+      });
+    }
+    if ($('btn-local-notif')) {
+      $('btn-local-notif').addEventListener('click', async () => {
+        const out = $('local-output');
+        if (typeof Notification === 'undefined') {
+          out.textContent = 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน';
           return;
         }
-        try {
-          let permission = Notification.permission;
-          if (permission === 'default') {
-            permission = await Notification.requestPermission();
-          }
-          updateEnvStatus();
-          if (permission !== 'granted') {
-            showResult(localOutputEl, 'ยังไม่ได้รับสิทธิ์แจ้งเตือน (' + permission + ') จึงแสดงข้อความในเครื่องไม่ได้', 'warn');
-            return;
-          }
-          const title = 'Chart2Plan Scalping (ในเครื่อง)';
-          const options = {
-            body: 'ทดสอบแสดงแจ้งเตือนเฉพาะเครื่องนี้เท่านั้น — ไม่ใช่ Push จากเซิร์ฟเวอร์',
-            tag: 'c2p-local-check',
-            icon: './icon-192.png'
-          };
-          if (swRegistration && typeof swRegistration.showNotification === 'function') {
-            await swRegistration.showNotification(title, options);
-          } else {
-            new Notification(title, options);
-          }
-          showResult(localOutputEl, 'ส่งแจ้งเตือนในเครื่องแล้ว (ยืนยันเฉพาะสิทธิ์และ UI ของอุปกรณ์ ไม่ยืนยัน FCM Push จาก Worker)', 'ok');
-        } catch (err) {
-          showResult(localOutputEl, 'แสดงแจ้งเตือนไม่สำเร็จ: ' + (err && err.message ? err.message : 'ไม่ทราบสาเหตุ'), 'warn');
+        const perm = await Notification.requestPermission();
+        updatePwaStatus();
+        if (perm === 'granted' && swReg) {
+          await swReg.showNotification('Chart2Plan Scalping', {
+            body: 'ทดสอบแจ้งเตือนในเครื่องสำเร็จ',
+            icon: './icon.svg'
+          });
+          out.textContent = 'ส่งแจ้งเตือนในเครื่องสำเร็จแล้ว';
+        } else {
+          out.textContent = 'สิทธิ์แจ้งเตือน: ' + perm;
         }
       });
     }
 
-    if (btnMockTest) {
-      btnMockTest.addEventListener('click', async () => {
-        const client = createMockPushClient({ sameOrigin: true, loggedIn: true });
-        const payload = buildSampleMockSubscription();
-        const res = await client.postPushTest(payload);
-        let statusRes = null;
-        if (res.status === 200 && res.body.receipt) {
-          statusRes = await client.postPushTestStatus({ receipt: res.body.receipt });
-        }
-        showResult(
-          mockOutputEl,
-          [
-            '[MOCK เท่านั้น — ไม่ได้ยิงไปเซิร์ฟเวอร์จริง]',
-            'POST /api/push/test -> HTTP ' + res.status + ' ' + JSON.stringify(res.body),
-            statusRes ? 'POST /api/push/test/status -> HTTP ' + statusRes.status + ' ' + JSON.stringify(statusRes.body) : ''
-          ].filter(Boolean).join('\n'),
-          res.status === 200 ? 'ok' : 'warn'
-        );
-      });
-    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'notify') showTab('notify');
+    else showTab('overview');
 
-    if (btnMockCrossOrigin) {
-      btnMockCrossOrigin.addEventListener('click', async () => {
-        const client = createMockPushClient({ sameOrigin: false, loggedIn: false });
-        const res = await client.postPushTest(buildSampleMockSubscription());
-        showResult(
-          mockOutputEl,
-          [
-            '[MOCK สัญญา Worker v22 เมื่อเรียกข้าม Origin]',
-            'POST /api/push/test -> HTTP ' + res.status + ' ' + JSON.stringify(res.body),
-            'เหตุผล: Worker ตรวจ Origin === url.origin และ cookie __Host-c2p (SameSite=Strict)'
-          ].join('\n'),
-          'warn'
-        );
-      });
-    }
-
-    updateEnvStatus();
-  }
-
-  if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initBrowserUi);
-    } else {
-      initBrowserUi();
+    if (currentToken) {
+      loadDashboard().catch(() => {});
     }
   }
 
-  return {
-    DASHBOARD_URL,
-    PUSH_TEST_ID_RE,
-    TEST_STAGES,
-    shouldAutoOpenDashboard,
-    validateSubscriptionContract,
-    createMockPushClient,
-    buildSampleMockSubscription
-  };
-});
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
