@@ -1,279 +1,105 @@
 (function () {
   'use strict';
 
-  const WORKER_URL = 'https://chart2plan-scalping.bass1135.workers.dev';
-  const SESSION_KEY = 'c2p_scalping_token';
-  const READ_ONLY_METHODS = new Set([
-    'getScalpingHistory',
-    'getScalpingRound',
-    'getScalpingAiSettings',
-    'getScalpingTotalCost'
-  ]);
-
-  let currentToken = '';
+  const SUMMARY_URL = 'https://chart2plan-scalping.bass1135.workers.dev/api/public/summary';
   let deferredPrompt = null;
   let swReg = null;
-
   const $ = (id) => document.getElementById(id);
 
-  function getStoredToken() {
-    try { return sessionStorage.getItem(SESSION_KEY) || ''; } catch (_) { return ''; }
-  }
-  function setStoredToken(token) {
-    currentToken = token || '';
-    try {
-      if (token) sessionStorage.setItem(SESSION_KEY, token);
-      else sessionStorage.removeItem(SESSION_KEY);
-    } catch (_) {}
-  }
-
   function showTab(name) {
-    const loggedIn = Boolean(currentToken);
-    const tabs = ['overview', 'history', 'rules', 'notify'];
-    for (const t of tabs) {
+    ['overview', 'rules', 'notify'].forEach((t) => {
       const btn = $('tab-' + t);
+      const panel = $('panel-' + t);
       if (btn) btn.setAttribute('aria-selected', t === name ? 'true' : 'false');
-    }
-    const loginView = $('login-view');
-    const logoutBtn = $('btn-logout');
-    if (logoutBtn) logoutBtn.hidden = !loggedIn;
-
-    if (name === 'notify') {
-      if (loginView) loginView.hidden = true;
-      $('panel-overview').hidden = true;
-      $('panel-history').hidden = true;
-      $('panel-rules').hidden = true;
-      $('panel-notify').hidden = false;
-      updatePwaStatus();
-      return;
-    }
-
-    if (!loggedIn) {
-      if (loginView) loginView.hidden = false;
-      $('panel-overview').hidden = true;
-      $('panel-history').hidden = true;
-      $('panel-rules').hidden = true;
-      $('panel-notify').hidden = true;
-      return;
-    }
-
-    if (loginView) loginView.hidden = true;
-    $('panel-overview').hidden = name !== 'overview';
-    $('panel-history').hidden = name !== 'history';
-    $('panel-rules').hidden = name !== 'rules';
-    $('panel-notify').hidden = true;
-  }
-
-  async function rpc(name, args) {
-    if (!READ_ONLY_METHODS.has(name)) {
-      throw new Error('Blocked non-read-only RPC: ' + name);
-    }
-    const res = await fetch(WORKER_URL + '/api/rpc', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + currentToken
-      },
-      body: JSON.stringify({ name, args: args || [] })
+      if (panel) panel.hidden = t !== name;
     });
-    if (res.status === 401) {
-      setStoredToken('');
-      showTab('overview');
-      const err = $('login-error');
-      if (err) {
-        err.textContent = 'เซสชันหมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่';
-        err.hidden = false;
-      }
-      throw new Error('UNAUTHORIZED');
-    }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-    return data;
+    if (name === 'notify') updatePwaStatus();
   }
 
-  function escapeHtml(val) {
-    return String(val ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function fmtPrice(v) {
+    return Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
   }
 
-  function renderKv(container, pairs) {
-    container.innerHTML = '<div class="kv-list">' +
-      pairs.map(([k, v]) => `<div class="kv-row"><span class="kv-key">${escapeHtml(k)}</span><span class="kv-val">${escapeHtml(v)}</span></div>`).join('') +
-      '</div>';
+  function fmtTime(ms) {
+    if (!Number.isFinite(ms)) return '—';
+    return new Date(ms).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour12: false }) + ' น.';
   }
 
-  function renderRoundDetail(round) {
-    const el = $('latest-round');
-    if (!round || typeof round !== 'object') {
-      el.textContent = 'ยังไม่มีข้อมูลรอบที่เลือก';
-      return;
+  function renderSummary(data) {
+    const errEl = $('summary-error');
+    errEl.hidden = true;
+
+    const q = data && data.quote;
+    const qStatus = data?.quoteStatus || 'UNAVAILABLE';
+    const qBadge = $('quote-badge');
+    if (qStatus === 'LIVE') {
+      qBadge.className = 'badge ok';
+      qBadge.textContent = 'ราคาล่าสุด (LIVE)';
+    } else if (qStatus === 'STALE') {
+      qBadge.className = 'badge warn';
+      qBadge.textContent = 'ราคาเก่า / ตลาดปิด (STALE)';
+    } else {
+      qBadge.className = 'badge';
+      qBadge.textContent = 'ไม่มีราคาสด (UNAVAILABLE)';
     }
-    const plan = round.plan || round.facts?.plan || null;
-    const ai = round.ai || round.facts?.ai || null;
-    const pairs = [
-      ['แถว (Round)', round.row ?? '—'],
-      ['เวลา', round.timeText || round.timestamp || '—'],
-      ['สถานะ', round.status || round.facts?.status || '—'],
-      ['ฝั่งแผน', plan?.type || plan?.side || '—'],
-      ['Entry / SL / TP', plan ? `${plan.entry ?? '—'} / ${plan.sl ?? '—'} / ${plan.tp ?? '—'}` : '—'],
-      ['Net RR', Number.isFinite(plan?.netRR) ? plan.netRR.toFixed(2) : '—'],
-      ['โมเดล AI', ai?.reportedModel || ai?.model || '—'],
-      ['สถานะ AI', ai?.status || '—'],
-      ['สรุป / เหตุผล', ai?.summary || round.reason || round.facts?.reason || '—']
-    ];
-    renderKv(el, pairs);
+
+    $('val-bid').textContent = fmtPrice(q?.bid);
+    $('val-ask').textContent = fmtPrice(q?.ask);
+    $('val-quote-time').textContent = fmtTime(q?.timestampMs);
+
+    const p = data && data.plan;
+    const pStatus = data?.planStatus || 'NO_PLAN';
+    const pBadge = $('plan-badge');
+    if (pStatus === 'OK') {
+      pBadge.className = 'badge ok';
+      pBadge.textContent = 'มีแผนล่าสุด';
+    } else if (pStatus === 'UNAVAILABLE') {
+      pBadge.className = 'badge';
+      pBadge.textContent = 'เชื่อมต่อหลังบ้านไม่ได้';
+    } else {
+      pBadge.className = 'badge warn';
+      pBadge.textContent = pStatus === 'SKIP' ? 'ไม่มีแผน (SKIP)' : 'ไม่มีแผนล่าสุด';
+    }
+
+    $('val-side').textContent = p?.side || '—';
+    $('val-status').textContent = p?.status || pStatus || '—';
+    $('val-entry').textContent = fmtPrice(p?.entry);
+    $('val-sl').textContent = fmtPrice(p?.sl);
+    $('val-tp').textContent = fmtPrice(p?.tp);
+    $('val-round-time').textContent = 'เวลารอบ: ' + (p?.roundTime || '—');
   }
 
-  function renderHistory(historyData) {
-    const tbody = $('history-body');
-    const items = Array.isArray(historyData?.rows)
-      ? historyData.rows
-      : Array.isArray(historyData?.items)
-        ? historyData.items
-        : Array.isArray(historyData)
-          ? historyData
-          : [];
-    $('stat-rounds').textContent = String(items.length);
-    if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="muted">ยังไม่มีประวัติรอบจากหลังบ้าน</td></tr>';
-      return [];
-    }
-    tbody.innerHTML = items.map((r) => {
-      const row = r.row ?? '';
-      const time = r.timeText || r.at || r.timestamp || '—';
-      const status = r.status || '—';
-      const side = r.side || r.type || '—';
-      const ai = r.aiStatus || r.ai?.status || '—';
-      const outcome = r.outcome || r.trackingStatus || '—';
-      return `<tr class="row-click" data-row="${escapeHtml(row)}">
-        <td>${escapeHtml(row)}</td>
-        <td>${escapeHtml(time)}</td>
-        <td>${escapeHtml(status)}</td>
-        <td>${escapeHtml(side)}</td>
-        <td>${escapeHtml(ai)}</td>
-        <td>${escapeHtml(outcome)}</td>
-      </tr>`;
-    }).join('');
-    tbody.querySelectorAll('tr[data-row]').forEach((tr) => {
-      tr.addEventListener('click', async () => {
-        const rowNum = Number(tr.getAttribute('data-row'));
-        if (!Number.isFinite(rowNum)) return;
-        showTab('overview');
-        $('status-msg').textContent = `กำลังโหลดรายละเอียดรอบ ${rowNum}...`;
-        try {
-          const detail = await rpc('getScalpingRound', [rowNum]);
-          renderRoundDetail(detail);
-          $('status-msg').textContent = `แสดงรอบ ${rowNum} (ข้อมูลจริงจาก Worker v23)`;
-        } catch (err) {
-          if (err.message !== 'UNAUTHORIZED') {
-            $('status-msg').textContent = 'โหลดรายละเอียดไม่สำเร็จ: ' + err.message;
-          }
-        }
-      });
-    });
-    return items;
-  }
-
-  async function loadDashboard() {
-    if (!currentToken) return;
-    $('status-msg').textContent = 'กำลังดึงข้อมูลจริงแบบอ่านอย่างเดียว...';
-    const [aiRes, costRes, histRes] = await Promise.allSettled([
-      rpc('getScalpingAiSettings', []),
-      rpc('getScalpingTotalCost', []),
-      rpc('getScalpingHistory', [])
-    ]);
-
-    if (aiRes.status === 'fulfilled') {
-      const ai = aiRes.value || {};
-      $('stat-model').textContent = ai.model || '—';
-    }
-    if (costRes.status === 'fulfilled') {
-      const c = costRes.value || {};
-      const usd = Number.isFinite(c.usd) ? c.usd : Number.isFinite(c.totalUsd) ? c.totalUsd : null;
-      $('stat-cost').textContent = usd !== null ? '$' + usd.toFixed(4) : '—';
-    }
-    if (histRes.status === 'fulfilled') {
-      const items = renderHistory(histRes.value);
-      const firstRow = items[0]?.row;
-      if (Number.isFinite(Number(firstRow))) {
-        try {
-          const detail = await rpc('getScalpingRound', [Number(firstRow)]);
-          renderRoundDetail(detail);
-        } catch (_) {}
-      }
-      $('status-msg').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH') + ' (อ่านอย่างเดียว)';
-    } else if (histRes.reason?.message !== 'UNAUTHORIZED') {
-      $('status-msg').textContent = 'โหลดประวัติไม่สำเร็จ: ' + (histRes.reason?.message || 'Unknown error');
+  async function loadSummary() {
+    const errEl = $('summary-error');
+    try {
+      const res = await fetch(SUMMARY_URL, { method: 'GET', cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      renderSummary(data);
+    } catch (err) {
+      errEl.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+      errEl.hidden = false;
+      $('quote-badge').className = 'badge';
+      $('quote-badge').textContent = 'เชื่อมต่อไม่สำเร็จ';
+      $('plan-badge').className = 'badge';
+      $('plan-badge').textContent = 'เชื่อมต่อไม่สำเร็จ';
     }
   }
 
   function updatePwaStatus() {
-    if ($('sw-status')) {
-      $('sw-status').textContent = swReg ? 'พร้อมใช้งาน (/scalping/)' : 'ยังไม่ลงทะเบียน';
-    }
+    if ($('sw-status')) $('sw-status').textContent = swReg ? 'พร้อมใช้งาน (/scalping/)' : 'ยังไม่ลงทะเบียน';
     if ($('notif-perm')) {
       const p = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
       $('notif-perm').textContent = p === 'granted' ? 'อนุญาตแล้ว' : p === 'denied' ? 'ถูกปิดกั้น' : 'ยังไม่ได้ขอสิทธิ์';
     }
   }
 
-  async function init() {
-    currentToken = getStoredToken();
-
-    ['overview', 'history', 'rules', 'notify'].forEach((name) => {
-      const btn = $('tab-' + name);
-      if (btn) btn.addEventListener('click', () => showTab(name));
+  function init() {
+    ['overview', 'rules', 'notify'].forEach((t) => {
+      const btn = $('tab-' + t);
+      if (btn) btn.addEventListener('click', () => showTab(t));
     });
-    const loginNotifyBtn = $('btn-login-notify');
-    if (loginNotifyBtn) loginNotifyBtn.addEventListener('click', () => showTab('notify'));
-
-    const logoutBtn = $('btn-logout');
-    if (logoutBtn) logoutBtn.addEventListener('click', () => {
-      setStoredToken('');
-      showTab('overview');
-    });
-
-    const refreshBtn = $('btn-refresh');
-    if (refreshBtn) refreshBtn.addEventListener('click', loadDashboard);
-    const refreshHistBtn = $('btn-refresh-history');
-    if (refreshHistBtn) refreshHistBtn.addEventListener('click', loadDashboard);
-
-    const form = $('login-form');
-    if (form) {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const code = ($('login-code').value || '').trim();
-        const err = $('login-error');
-        err.hidden = true;
-        if (!code) return;
-        $('btn-login').disabled = true;
-        try {
-          const res = await fetch(WORKER_URL + '/api/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.token) {
-            err.textContent = data.error || 'รหัสเข้าแอปไม่ถูกต้อง';
-            err.hidden = false;
-            return;
-          }
-          setStoredToken(data.token);
-          $('login-code').value = '';
-          showTab('overview');
-          await loadDashboard();
-        } catch (ex) {
-          err.textContent = 'เชื่อมต่อ Worker ไม่สำเร็จ: ' + ex.message;
-          err.hidden = false;
-        } finally {
-          $('btn-login').disabled = false;
-        }
-      });
-    }
+    if ($('btn-refresh')) $('btn-refresh').addEventListener('click', loadSummary);
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
@@ -298,17 +124,11 @@
     if ($('btn-local-notif')) {
       $('btn-local-notif').addEventListener('click', async () => {
         const out = $('local-output');
-        if (typeof Notification === 'undefined') {
-          out.textContent = 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน';
-          return;
-        }
+        if (typeof Notification === 'undefined') { out.textContent = 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน'; return; }
         const perm = await Notification.requestPermission();
         updatePwaStatus();
         if (perm === 'granted' && swReg) {
-          await swReg.showNotification('Chart2Plan Scalping', {
-            body: 'ทดสอบแจ้งเตือนในเครื่องสำเร็จ',
-            icon: './icon.svg'
-          });
+          await swReg.showNotification('Chart2Plan Scalping', { body: 'ทดสอบแจ้งเตือนในเครื่องสำเร็จ', icon: './icon.svg' });
           out.textContent = 'ส่งแจ้งเตือนในเครื่องสำเร็จแล้ว';
         } else {
           out.textContent = 'สิทธิ์แจ้งเตือน: ' + perm;
@@ -317,12 +137,8 @@
     }
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('tab') === 'notify') showTab('notify');
-    else showTab('overview');
-
-    if (currentToken) {
-      loadDashboard().catch(() => {});
-    }
+    showTab(params.get('tab') === 'notify' ? 'notify' : 'overview');
+    loadSummary();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
