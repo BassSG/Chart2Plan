@@ -128,8 +128,18 @@
     };
   }
 
+  function shouldAutoOpenDashboard(search) {
+    const params = new URLSearchParams(search || '');
+    return params.get('tab') !== 'notify' && params.get('menu') !== '1';
+  }
+
   function initBrowserUi() {
     if (typeof document === 'undefined') return;
+
+    if (shouldAutoOpenDashboard(window.location.search)) {
+      window.location.replace(DASHBOARD_URL);
+      return;
+    }
 
     const tabDashboard = document.getElementById('tab-dashboard');
     const tabNotify = document.getElementById('tab-notify');
@@ -251,7 +261,7 @@
           const options = {
             body: 'ทดสอบแสดงแจ้งเตือนเฉพาะเครื่องนี้เท่านั้น — ไม่ใช่ Push จากเซิร์ฟเวอร์',
             tag: 'c2p-local-check',
-            icon: '../assets/icon-192.png'
+            icon: './icon-192.png'
           };
           if (swRegistration && typeof swRegistration.showNotification === 'function') {
             await swRegistration.showNotification(title, options);
@@ -317,6 +327,7 @@
     DASHBOARD_URL,
     PUSH_TEST_ID_RE,
     TEST_STAGES,
+    shouldAutoOpenDashboard,
     validateSubscriptionContract,
     createMockPushClient,
     buildSampleMockSubscription
