@@ -5,28 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Chart2Plan | Scalping</title>
   <meta name="description" content="Chart2Plan Scalping dashboard and Android PWA notification test shell">
-  <meta name="theme-color" content="#14b8a6">
+  <meta name="theme-color" content="#d4b484">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="C2P Scalping">
   <meta name="application-name" content="C2P Scalping">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="icon" type="image/png" href="../assets/icon-192.png">
-  <link rel="apple-touch-icon" href="../assets/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.json">
   <style>
     :root {
-      --bg: #0b121b;
-      --surface: #121c2a;
-      --surface-2: #182536;
-      --border: #25364d;
-      --text: #eef3f8;
-      --muted: #9cb0c6;
-      --accent: #14b8a6;
-      --accent-dark: #0d9488;
+      --bg: #111519;
+      --surface: #191e23;
+      --surface-2: #20272d;
+      --border: #3a352c;
+      --text: #e8e4d9;
+      --muted: #a4aeae;
+      --accent: #d4b484;
+      --accent-dark: #b99763;
       --warn: #f59e0b;
-      --ok: #22c55e;
-      --danger: #ef4444;
+      --ok: #92c4b2;
+      --danger: #d29284;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -59,11 +59,12 @@
       font-size: 14px;
       margin-right: auto;
       white-space: nowrap;
+      color: var(--accent);
     }
     .brand img {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
     }
     .tabs {
       display: flex;
@@ -85,7 +86,7 @@
     }
     .tab.active {
       background: var(--accent);
-      color: #06211d;
+      color: #1c1812;
     }
     .icon-btn {
       border: 1px solid var(--border);
@@ -119,8 +120,8 @@
       gap: 12px;
     }
     .hero-card {
-      background: linear-gradient(160deg, rgba(20, 184, 166, 0.14), rgba(18, 28, 42, 0.96) 55%);
-      border: 1px solid rgba(20, 184, 166, 0.35);
+      background: linear-gradient(160deg, rgba(212, 180, 132, 0.16), rgba(25, 30, 35, 0.98) 55%);
+      border: 1px solid rgba(212, 180, 132, 0.42);
       border-radius: 16px;
       padding: 20px 16px;
       display: grid;
@@ -176,9 +177,9 @@
       width: fit-content;
     }
     .badge.ok {
-      background: rgba(34, 197, 94, 0.16);
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(146, 196, 178, 0.16);
+      color: #92c4b2;
+      border-color: rgba(146, 196, 178, 0.38);
     }
     .grid-2 {
       display: grid;
@@ -220,9 +221,9 @@
     }
     .btn-primary {
       background: var(--accent);
-      color: #06211d;
+      color: #1c1812;
     }
-    .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); color: #111519; }
     .btn-secondary {
       background: var(--surface-2);
       color: var(--text);
@@ -240,7 +241,7 @@
       word-break: break-word;
       color: var(--muted);
     }
-    .output[data-tone="ok"] { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+    .output[data-tone="ok"] { border-color: rgba(146, 196, 178, 0.45); color: #cbe6dc; }
     .output[data-tone="warn"] { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
     code {
       background: rgba(255,255,255,0.06);
@@ -254,7 +255,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="../assets/icon-192.png" alt="Chart2Plan Scalping">
+      <img src="./icon.svg" alt="Chart2Plan Scalping">
       <span>Scalping</span>
     </div>
     <nav class="tabs" role="tablist" aria-label="สลับมุมมอง">
@@ -269,7 +270,7 @@
     <section id="panel-dashboard" class="panel" role="tabpanel" aria-labelledby="tab-dashboard">
       <div class="launcher-wrap">
         <div class="hero-card">
-          <span class="badge ok">Apps Script v13 · พร้อมเปิดใช้งาน</span>
+          <span class="badge ok">Apps Script v13 · โทนดำ–ทอง Scalping</span>
           <h1>Chart2Plan Scalping Dashboard</h1>
           <p>แดชบอร์ดจริงเปิดแบบเต็มหน้าเพื่อหลีกเลี่ยงข้อจำกัด <code>X-Frame-Options: sameorigin</code> ของ Google Apps Script ที่ไม่อนุญาตให้ฝังในกรอบ iframe</p>
           <a class="btn btn-primary hero-cta" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" rel="noopener noreferrer">เปิดแดชบอร์ด Apps Script v13 เต็มหน้า</a>
@@ -283,8 +284,8 @@
           <h2>สถานะระบบที่เชื่อมกับหน้านี้</h2>
           <ul>
             <li>หน้านี้แยกอยู่ที่ <code>/Chart2Plan/scalping/</code> ไม่กระทบหน้าหลัก <code>Chart2Plan | Allindy + Fibo</code></li>
+            <li>ใช้โทนสีดำ–ทอง (<code>#111519</code> / <code>#d4b484</code>) และโลโก้ <code>XAU · S</code> แยกจาก <code>Allindy + Fibo</code> และ <code>2 More</code> ชัดเจน</li>
             <li>Worker v22 (ลดแจ้งเตือนติดตาม Entry/TP/SL) และ Apps Script v13 คงไว้ตามเดิม</li>
-            <li>การทดสอบแจ้งเตือนในแท็บ <strong>แจ้งเตือน</strong> เป็นการตรวจสิทธิ์ในเครื่องและ Mock ตามสัญญา Worker v22</li>
           </ul>
         </div>
       </div>
