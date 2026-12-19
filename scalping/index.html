@@ -2,15 +2,13 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Chart2Plan | Scalping</title>
-  <meta name="description" content="Chart2Plan Scalping dashboard and Android PWA notification test shell">
+  <meta name="description" content="Chart2Plan Scalping dashboard on GitHub Pages with authenticated Worker read-only access">
   <meta name="theme-color" content="#d4b484">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="C2P Scalping">
-  <meta name="application-name" content="C2P Scalping">
-  <meta name="mobile-web-app-capable" content="yes">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.json">
@@ -18,331 +16,327 @@
     :root {
       --bg: #111519;
       --surface: #191e23;
-      --surface-2: #20272d;
-      --border: #3a352c;
-      --text: #e8e4d9;
-      --muted: #a4aeae;
-      --accent: #d4b484;
-      --accent-dark: #b99763;
-      --warn: #f59e0b;
+      --surface-2: #20272e;
+      --border: #2a323b;
+      --gold: #d4b484;
+      --gold-dim: rgba(212, 180, 132, 0.14);
       --ok: #92c4b2;
-      --danger: #d29284;
+      --ok-dim: rgba(146, 196, 178, 0.14);
+      --warn: #e2b86f;
+      --bad: #e07a7a;
+      --text: #eef1f4;
+      --muted: #98a2ad;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%;
-      height: 100%;
+      min-height: 100%;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      line-height: 1.5;
     }
     .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
-      background: var(--surface);
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(17, 21, 25, 0.94);
       border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      margin-right: auto;
-      white-space: nowrap;
-      color: var(--accent);
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
     }
-    .brand img {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-    }
-    .tabs {
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11px; color: var(--gold); font-weight: 600; }
+    .nav {
       display: flex;
-      gap: 4px;
-      background: var(--bg);
-      padding: 3px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
     }
-    .tab {
-      border: 0;
+    .tab-btn {
       background: transparent;
       color: var(--muted);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: #1c1812;
-    }
-    .icon-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
+      border: 1px solid transparent;
+      padding: 7px 12px;
       border-radius: 8px;
-      cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .icon-btn:active { opacity: 0.85; }
-    main {
-      flex: 1;
-      position: relative;
-      min-height: 0;
-    }
-    .panel {
-      position: absolute;
-      inset: 0;
-      overflow-y: auto;
-    }
-    .panel[hidden] { display: none; }
-    .launcher-wrap, .notify-wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
-      display: grid;
-      gap: 12px;
-    }
-    .hero-card {
-      background: linear-gradient(160deg, rgba(212, 180, 132, 0.16), rgba(25, 30, 35, 0.98) 55%);
-      border: 1px solid rgba(212, 180, 132, 0.42);
-      border-radius: 16px;
-      padding: 20px 16px;
-      display: grid;
-      gap: 12px;
-    }
-    .hero-card h1 {
-      font-size: 20px;
-      line-height: 1.3;
-      font-weight: 700;
-    }
-    .hero-card p {
       font-size: 13px;
-      line-height: 1.55;
-      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
     }
-    .hero-cta {
-      width: 100%;
-      padding: 13px 16px;
-      font-size: 15px;
-      border-radius: 12px;
+    .tab-btn:hover { color: var(--text); background: var(--surface); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--bg);
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px;
-      display: grid;
-      gap: 10px;
-    }
-    .card h2 {
-      font-size: 15px;
-      font-weight: 700;
-    }
-    .card p, .card li {
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--muted);
-    }
-    .card ul {
-      padding-left: 18px;
-      display: grid;
-      gap: 4px;
+      padding: 18px;
+      margin-bottom: 14px;
     }
     .badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      width: fit-content;
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid rgba(212, 180, 132, 0.3);
     }
-    .badge.ok {
-      background: rgba(146, 196, 178, 0.16);
-      color: #92c4b2;
-      border-color: rgba(146, 196, 178, 0.38);
+    .badge.ok { background: var(--ok-dim); color: var(--ok); border-color: rgba(146, 196, 178, 0.35); }
+    h1 { font-size: 20px; margin: 10px 0 6px; }
+    h2 { font-size: 16px; margin-bottom: 10px; color: var(--gold); }
+    p.muted { color: var(--muted); font-size: 13px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
     }
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .topbar { padding: 10px 12px; }
     }
     .stat {
-      background: var(--bg);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 14px;
     }
-    .stat .label {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .stat .value {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 18px; font-weight: 700; margin-top: 4px; color: var(--text); word-break: break-word; }
     .btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #1c1812;
-    }
-    .btn-primary:hover { background: var(--accent-dark); color: #111519; }
-    .btn-secondary {
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--border);
+      cursor: pointer;
+      text-decoration: none;
     }
-    .output {
-      background: var(--bg);
-      border: 1px solid var(--border);
+    .btn-primary {
+      background: var(--gold);
+      color: #111519;
+      border-color: var(--gold);
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .login-box {
+      max-width: 420px;
+      margin: 40px auto;
+    }
+    .input {
+      width: 100%;
+      padding: 11px 12px;
       border-radius: 10px;
-      padding: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-      color: var(--muted);
-    }
-    .output[data-tone="ok"] { border-color: rgba(146, 196, 178, 0.45); color: #cbe6dc; }
-    .output[data-tone="warn"] { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
-    code {
-      background: rgba(255,255,255,0.06);
-      padding: 1px 5px;
-      border-radius: 5px;
-      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
       color: var(--text);
+      font-size: 15px;
+      margin: 12px 0;
     }
+    .input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+    .error-text { color: var(--bad); font-size: 13px; margin-top: 8px; }
+    .ok-text { color: var(--ok); font-size: 13px; margin-top: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .table-wrap { overflow-x: auto; }
+    .row-click { cursor: pointer; }
+    .row-click:hover { background: var(--surface-2); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .kv-list { display: grid; gap: 6px; font-size: 13px; }
+    .kv-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--border); padding: 6px 0; }
+    .kv-key { color: var(--muted); }
+    .kv-val { font-weight: 600; text-align: right; word-break: break-word; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 18px 0 6px;
+    }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="./icon.svg" alt="Chart2Plan Scalping">
-      <span>Scalping</span>
+      <img src="./icon.svg" alt="Chart2Plan Scalping Logo">
+      <div>
+        <div class="brand-title">Chart2Plan · Scalping</div>
+        <div class="brand-sub">XAU/USD · M1/M5/M15 · Observe</div>
+      </div>
     </div>
-    <nav class="tabs" role="tablist" aria-label="สลับมุมมอง">
-      <button id="tab-dashboard" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-dashboard">แดชบอร์ด</button>
-      <button id="tab-notify" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-notify">แจ้งเตือน</button>
+    <nav class="nav" role="tablist" aria-label="เมนูหลัก">
+      <button id="tab-overview" class="tab-btn" role="tab" aria-selected="true" type="button">ภาพรวม</button>
+      <button id="tab-history" class="tab-btn" role="tab" aria-selected="false" type="button">ประวัติรอบ</button>
+      <button id="tab-rules" class="tab-btn" role="tab" aria-selected="false" type="button">วิธีวิเคราะห์</button>
+      <button id="tab-notify" class="tab-btn" role="tab" aria-selected="false" type="button">แจ้งเตือน</button>
+      <button id="btn-logout" class="btn btn-sm" type="button" hidden>ออกจากระบบ</button>
     </nav>
-    <button id="btn-install" class="icon-btn" type="button">ติดตั้ง</button>
-    <a class="icon-btn" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เต็มจอ</a>
   </header>
 
-  <main>
-    <section id="panel-dashboard" class="panel" role="tabpanel" aria-labelledby="tab-dashboard">
-      <div class="launcher-wrap">
-        <div class="hero-card">
-          <span class="badge ok">Chart2Plan Scalping · โทนดำ–ทอง</span>
-          <h1>Chart2Plan Scalping Dashboard</h1>
-          <p>แดชบอร์ดจริงเปิดแบบเต็มหน้าเพื่อหลีกเลี่ยงข้อจำกัด <code>X-Frame-Options: sameorigin</code> ของ Google Apps Script ที่ไม่อนุญาตให้ฝังในกรอบ iframe</p>
-          <a class="btn btn-primary hero-cta" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" rel="noopener noreferrer">เปิดแดชบอร์ด Scalping เต็มหน้า</a>
-          <div class="actions">
-            <a class="btn btn-secondary" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เปิดในแท็บใหม่</a>
-            <button class="btn btn-secondary" type="button" onclick="document.getElementById('tab-notify').click()">ไปแท็บแจ้งเตือน (PWA)</button>
-          </div>
-        </div>
+  <main class="container">
+    <!-- Login Gate (shown until authenticated via Worker /api/login) -->
+    <section id="login-view" class="card login-box">
+      <span class="badge">ยืนยันตัวตนก่อนดูข้อมูลจริง</span>
+      <h1>เข้าสู่แดชบอร์ด Scalping</h1>
+      <p class="muted">กรอกรหัสเข้าแอป Scalping เดิมเพื่ออ่านข้อมูลสดแบบอ่านอย่างเดียวผ่าน Worker v23 บน URL GitHub นี้โดยตรง</p>
+      <form id="login-form">
+        <input id="login-code" class="input" type="password" inputmode="text" autocomplete="current-password" placeholder="รหัสเข้าแอป Scalping" required>
+        <button id="btn-login" class="btn btn-primary" style="width:100%" type="submit">เข้าสู่ระบบ</button>
+        <div id="login-error" class="error-text" hidden></div>
+      </form>
+      <div class="actions">
+        <a class="btn btn-sm" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เปิด Apps Script แยกแท็บ</a>
+        <button id="btn-login-notify" class="btn btn-sm" type="button">ตั้งค่าแจ้งเตือน (PWA)</button>
+      </div>
+    </section>
 
-        <div class="card">
-          <h2>สถานะระบบที่เชื่อมกับหน้านี้</h2>
-          <ul>
-            <li>หน้านี้แยกอยู่ที่ <code>/Chart2Plan/scalping/</code> ไม่กระทบหน้าหลัก <code>Chart2Plan | Allindy + Fibo</code></li>
-            <li>ใช้โทนสีดำ–ทอง (<code>#111519</code> / <code>#d4b484</code>) และโลโก้ <code>XAU · S</code> แยกจาก <code>Allindy + Fibo</code> และ <code>2 More</code> ชัดเจน</li>
-            <li>เชื่อมกับแดชบอร์ด Chart2Plan Scalping และ Worker v22 (ลดแจ้งเตือนติดตาม Entry/TP/SL)</li>
-          </ul>
+    <!-- Authenticated Overview -->
+    <section id="panel-overview" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <span class="badge ok">เชื่อมต่อข้อมูลจริงแล้ว · โหมดอ่านอย่างเดียว</span>
+            <h1>ห้องวิเคราะห์ทองคำ Scalping</h1>
+          </div>
+          <button id="btn-refresh" class="btn btn-sm" type="button">รีเฟรชข้อมูล</button>
+        </div>
+        <div id="status-msg" class="muted">กำลังโหลดข้อมูลล่าสุด...</div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat">
+          <div class="stat-label">โมเดล AI ปัจจุบัน (จากหลังบ้าน)</div>
+          <div id="stat-model" class="stat-value">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">ค่าใช้จ่าย AI สะสม (USD)</div>
+          <div id="stat-cost" class="stat-value">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">จำนวนรอบล่าสุดที่โหลดได้</div>
+          <div id="stat-rounds" class="stat-value">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>รายละเอียดรอบล่าสุด</h2>
+        <div id="latest-round" class="muted">ยังไม่มีข้อมูลรอบที่เลือก</div>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="panel-history" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2>ประวัติรอบวิเคราะห์ Scalping</h2>
+          <button id="btn-refresh-history" class="btn btn-sm" type="button">โหลดใหม่</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>แถว</th>
+                <th>เวลา</th>
+                <th>สถานะ</th>
+                <th>ฝั่ง</th>
+                <th>AI</th>
+                <th>ผลลัพธ์</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="6" class="muted">ยังไม่มีข้อมูล</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <section id="panel-notify" class="panel" role="tabpanel" aria-labelledby="tab-notify" hidden>
-      <div class="notify-wrap">
-        <div class="card">
-          <span class="badge ok">Chart2Plan Scalping · Worker v22 (ลดแจ้งเตือนติดตาม)</span>
-          <h2>สถานะแอปและการติดตั้งบน Android</h2>
-          <p>หน้านี้แยก path ไว้ที่ <code>/Chart2Plan/scalping/</code> เพื่อไม่ทับเว็บหลัก <code>Chart2Plan | Allindy + Fibo</code> ที่หน้าแรก</p>
-          <div class="grid-2">
-            <div class="stat">
-              <div class="label">โหมดการเปิด</div>
-              <div class="value" id="install-state">กำลังตรวจ...</div>
-            </div>
-            <div class="stat">
-              <div class="label">Service Worker</div>
-              <div class="value" id="sw-status">กำลังลงทะเบียน...</div>
-            </div>
-            <div class="stat">
-              <div class="label">สิทธิ์แจ้งเตือนเครื่องนี้</div>
-              <div class="value" id="notif-perm">กำลังตรวจ...</div>
-            </div>
-          </div>
-          <div class="actions">
-            <button id="btn-local-notif" class="btn btn-primary" type="button">ทดสอบแจ้งเตือนในเครื่อง</button>
-            <a class="btn btn-secondary" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เปิดแดชบอร์ดแยกแท็บ</a>
-          </div>
-          <div id="local-output" class="output" data-tone="info">กดปุ่ม "ทดสอบแจ้งเตือนในเครื่อง" เพื่อตรวจสิทธิ์ Notification บนอุปกรณ์นี้ (ไม่ใช่ FCM Push จากเซิร์ฟเวอร์)</div>
-        </div>
-
-        <div class="card">
-          <span class="badge">ข้อจำกัดสำคัญ: ยังไม่เชื่อม Push จริงจากหน้านี้</span>
-          <h2>ทำไมหน้า GitHub Pages ยังยิง Push จริงผ่าน Worker v22 ไม่ได้</h2>
-          <ul>
-            <li>Worker v22 รับเฉพาะ <code>POST</code> (เปิด <code>GET /</code> จะคืน <code>405</code>)</li>
-            <li>ตรวจ Origin ต้องตรงกับโดเมน Worker (<code>Origin === url.origin</code>) จึงปฏิเสธคำขอข้ามโดเมนจาก <code>basssg.github.io</code> ด้วย <code>403</code></li>
-            <li>ใช้คุกกี้ล็อกอิน <code>__Host-c2p</code> แบบ <code>SameSite=Strict</code> และไม่มี header CORS</li>
-            <li><code>/api/push/test</code> ต้องมีข้อมูล Web Push subscription ของเครื่องนั้น (<code>fcm.googleapis.com</code>) และไม่สามารถส่งจากเครื่องอื่นแทนได้</li>
-          </ul>
-          <p>หากต้องการปุ่มส่ง Push จริงถึงมือถือจากหน้านี้ ต้องได้รับอนุมัติให้เพิ่มหน้า PWA ใต้โดเมนเดียวกับ Worker หรือปรับตั้งค่าโดเมน/auth/CORS ของ Worker production</p>
-        </div>
-
-        <div class="card">
-          <h2>จำลองเส้นทาง <code>/api/push/test</code> (Mock ตามสัญญา Worker v22)</h2>
-          <p>ทดสอบรูปแบบคำขอและคำตอบแบบออฟไลน์ในเบราว์เซอร์เท่านั้น ไม่มีการส่ง Push จริง ไม่สร้างแผนปลอม และไม่แตะระบบจริง</p>
-          <div class="actions">
-            <button id="btn-mock-test" class="btn btn-secondary" type="button">จำลองเรียกสำเร็จ (200 Mock)</button>
-            <button id="btn-mock-cross-origin" class="btn btn-secondary" type="button">จำลองเรียกข้ามโดเมน (403)</button>
-          </div>
-          <div id="mock-output" class="output" data-tone="info">ยังไม่ได้รันการจำลอง</div>
+    <!-- Rules / Method -->
+    <section id="panel-rules" hidden>
+      <div class="card">
+        <h2>วิธีวิเคราะห์ Chart2Plan Scalping</h2>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-key">สินทรัพย์</span><span class="kv-val">XAU/USD (Eightcap MT5)</span></div>
+          <div class="kv-row"><span class="kv-key">กรอบเวลา</span><span class="kv-val">M15 คัดเทรนด์ · M5 บริบท · M1 ยืนยันแท่งปิด</span></div>
+          <div class="kv-row"><span class="kv-key">โหมดการเข้าถึงจากหน้านี้</span><span class="kv-val">Read-Only ผ่าน Worker v23 (ต้องล็อกอิน)</span></div>
+          <div class="kv-row"><span class="kv-key">การสั่งวิเคราะห์ใหม่ / Push</span><span class="kv-val">ปิดไว้จาก GitHub Pages เพื่อความปลอดภัย</span></div>
+          <div class="kv-row"><span class="kv-key">การแจ้งเตือนติดตาม</span><span class="kv-val">ปิดเป็นค่าเริ่มต้น (ส่งเฉพาะแผนใหม่)</span></div>
         </div>
       </div>
     </section>
+
+    <!-- Notifications / PWA -->
+    <section id="panel-notify" hidden>
+      <div class="card">
+        <span class="badge">PWA · Android & Browser</span>
+        <h2>การติดตั้งแอปและสถานะแจ้งเตือน</h2>
+        <p class="muted">หน้านี้รันอยู่บน <code>/Chart2Plan/scalping/</code> แยกจาก Allindy และ 2 More โดยไม่สลับไป Apps Script</p>
+        <div class="grid-2" style="margin-top:12px">
+          <div class="stat">
+            <div class="stat-label">Service Worker</div>
+            <div id="sw-status" class="stat-value" style="font-size:14px">กำลังตรวจ...</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">สิทธิ์แจ้งเตือนเครื่องนี้</div>
+            <div id="notif-perm" class="stat-value" style="font-size:14px">กำลังตรวจ...</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btn-install" class="btn btn-primary" type="button" hidden>ติดตั้งแอป Scalping</button>
+          <button id="btn-local-notif" class="btn" type="button">ทดสอบแจ้งเตือนในเครื่อง</button>
+        </div>
+        <div id="local-output" class="muted" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <footer>Chart2Plan Scalping · Authenticated Read-Only Dashboard · ไม่มีข้อมูลตัวอย่างแทนข้อมูลสด</footer>
   </main>
 
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
