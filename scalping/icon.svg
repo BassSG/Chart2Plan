@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f1c17"/>
+      <stop offset="100%" stop-color="#0f1215"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0d7a8"/>
+      <stop offset="100%" stop-color="#c49d5e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#d4b484" stroke-opacity="0.45" stroke-width="10"/>
+  <!-- Stylized gold candlesticks -->
+  <line x1="156" y1="155" x2="156" y2="330" stroke="#c49d5e" stroke-width="14" stroke-linecap="round"/>
+  <rect x="132" y="210" width="48" height="84" rx="12" fill="url(#gold)"/>
+  <line x1="256" y1="108" x2="256" y2="368" stroke="#f0d7a8" stroke-width="14" stroke-linecap="round"/>
+  <rect x="230" y="148" width="52" height="156" rx="12" fill="url(#gold)"/>
+  <line x1="356" y1="140" x2="356" y2="310" stroke="#92c4b2" stroke-width="14" stroke-linecap="round"/>
+  <rect x="332" y="176" width="48" height="92" rx="12" fill="#92c4b2"/>
+  <!-- Distinct S badge for Scalping -->
+  <circle cx="386" cy="384" r="68" fill="#111519" stroke="#d4b484" stroke-width="10"/>
+  <text x="386" y="408" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="800" fill="#f0d7a8">S</text>
+  <!-- Label -->
+  <text x="196" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="4" fill="#d4b484">XAU</text>
+</svg>
