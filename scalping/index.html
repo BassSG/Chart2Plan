@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Chart2Plan | Scalping</title>
-  <meta name="description" content="Chart2Plan Scalping dashboard on GitHub Pages with authenticated Worker read-only access">
+  <meta name="description" content="Chart2Plan Scalping public read-only XAU/USD price and latest plan">
   <meta name="theme-color" content="#d4b484">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,6 +23,7 @@
       --ok: #92c4b2;
       --ok-dim: rgba(146, 196, 178, 0.14);
       --warn: #e2b86f;
+      --warn-dim: rgba(226, 184, 111, 0.14);
       --bad: #e07a7a;
       --text: #eef1f4;
       --muted: #98a2ad;
@@ -49,22 +50,11 @@
       backdrop-filter: blur(8px);
       flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); }
     .brand img { width: 32px; height: 32px; border-radius: 8px; }
-    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.2px; }
+    .brand-title { font-weight: 700; font-size: 15px; }
     .brand-sub { font-size: 11px; color: var(--gold); font-weight: 600; }
-    .nav {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .tab-btn {
       background: transparent;
       color: var(--muted);
@@ -75,17 +65,12 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .tab-btn:hover { color: var(--text); background: var(--surface); }
     .tab-btn[aria-selected="true"] {
       color: var(--bg);
       background: var(--gold);
       border-color: var(--gold);
     }
-    .container {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 18px 16px 40px;
-    }
+    .container { max-width: 960px; margin: 0 auto; padding: 18px 16px 40px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -96,7 +81,6 @@
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
@@ -106,21 +90,13 @@
       border: 1px solid rgba(212, 180, 132, 0.3);
     }
     .badge.ok { background: var(--ok-dim); color: var(--ok); border-color: rgba(146, 196, 178, 0.35); }
-    h1 { font-size: 20px; margin: 10px 0 6px; }
+    .badge.warn { background: var(--warn-dim); color: var(--warn); border-color: rgba(226, 184, 111, 0.35); }
+    h1 { font-size: 20px; margin: 8px 0 4px; }
     h2 { font-size: 16px; margin-bottom: 10px; color: var(--gold); }
     p.muted { color: var(--muted); font-size: 13px; }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    @media (max-width: 720px) {
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    @media (max-width: 680px) {
       .grid-3, .grid-2 { grid-template-columns: 1fr; }
       .topbar { padding: 10px 12px; }
     }
@@ -131,13 +107,13 @@
       padding: 14px;
     }
     .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-value { font-size: 18px; font-weight: 700; margin-top: 4px; color: var(--text); word-break: break-word; }
+    .stat-value { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--text); }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
@@ -147,56 +123,14 @@
       cursor: pointer;
       text-decoration: none;
     }
-    .btn-primary {
-      background: var(--gold);
-      color: #111519;
-      border-color: var(--gold);
-    }
+    .btn-primary { background: var(--gold); color: #111519; border-color: var(--gold); }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .login-box {
-      max-width: 420px;
-      margin: 40px auto;
-    }
-    .input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 15px;
-      margin: 12px 0;
-    }
-    .input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
-    .error-text { color: var(--bad); font-size: 13px; margin-top: 8px; }
-    .ok-text { color: var(--ok); font-size: 13px; margin-top: 8px; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
-    .table-wrap { overflow-x: auto; }
-    .row-click { cursor: pointer; }
-    .row-click:hover { background: var(--surface-2); }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
     .kv-list { display: grid; gap: 6px; font-size: 13px; }
     .kv-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--border); padding: 6px 0; }
     .kv-key { color: var(--muted); }
-    .kv-val { font-weight: 600; text-align: right; word-break: break-word; }
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      padding: 18px 0 6px;
-    }
+    .kv-val { font-weight: 600; text-align: right; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 18px 0 6px; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -206,106 +140,86 @@
       <img src="./icon.svg" alt="Chart2Plan Scalping Logo">
       <div>
         <div class="brand-title">Chart2Plan · Scalping</div>
-        <div class="brand-sub">XAU/USD · M1/M5/M15 · Observe</div>
+        <div class="brand-sub">XAU/USD · Public Summary</div>
       </div>
     </div>
     <nav class="nav" role="tablist" aria-label="เมนูหลัก">
       <button id="tab-overview" class="tab-btn" role="tab" aria-selected="true" type="button">ภาพรวม</button>
-      <button id="tab-history" class="tab-btn" role="tab" aria-selected="false" type="button">ประวัติรอบ</button>
       <button id="tab-rules" class="tab-btn" role="tab" aria-selected="false" type="button">วิธีวิเคราะห์</button>
       <button id="tab-notify" class="tab-btn" role="tab" aria-selected="false" type="button">แจ้งเตือน</button>
-      <button id="btn-logout" class="btn btn-sm" type="button" hidden>ออกจากระบบ</button>
     </nav>
   </header>
 
   <main class="container">
-    <!-- Login Gate (shown until authenticated via Worker /api/login) -->
-    <section id="login-view" class="card login-box">
-      <span class="badge">ยืนยันตัวตนก่อนดูข้อมูลจริง</span>
-      <h1>เข้าสู่แดชบอร์ด Scalping</h1>
-      <p class="muted">กรอกรหัสเข้าแอป Scalping เดิมเพื่ออ่านข้อมูลสดแบบอ่านอย่างเดียวผ่าน Worker v23 บน URL GitHub นี้โดยตรง</p>
-      <form id="login-form">
-        <input id="login-code" class="input" type="password" inputmode="text" autocomplete="current-password" placeholder="รหัสเข้าแอป Scalping" required>
-        <button id="btn-login" class="btn btn-primary" style="width:100%" type="submit">เข้าสู่ระบบ</button>
-        <div id="login-error" class="error-text" hidden></div>
-      </form>
-      <div class="actions">
-        <a class="btn btn-sm" href="https://script.google.com/macros/s/AKfycbxOGoyqG0_XNeTYUqnnX27GqiITRPYQWVI_ULDVsh18RD6TkB6wSzaO3uzA2bJ2RMkhcg/exec" target="_blank" rel="noopener noreferrer">เปิด Apps Script แยกแท็บ</a>
-        <button id="btn-login-notify" class="btn btn-sm" type="button">ตั้งค่าแจ้งเตือน (PWA)</button>
-      </div>
-    </section>
-
-    <!-- Authenticated Overview -->
-    <section id="panel-overview" hidden>
+    <!-- Public Overview (no login required) -->
+    <section id="panel-overview">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
-            <span class="badge ok">เชื่อมต่อข้อมูลจริงแล้ว · โหมดอ่านอย่างเดียว</span>
-            <h1>ห้องวิเคราะห์ทองคำ Scalping</h1>
+            <span id="quote-badge" class="badge">กำลังโหลดราคา...</span>
+            <h1>XAU/USD · ราคาและแผนล่าสุด</h1>
           </div>
-          <button id="btn-refresh" class="btn btn-sm" type="button">รีเฟรชข้อมูล</button>
+          <button id="btn-refresh" class="btn btn-sm" type="button">รีเฟรช</button>
         </div>
-        <div id="status-msg" class="muted">กำลังโหลดข้อมูลล่าสุด...</div>
-      </div>
-
-      <div class="grid-3">
-        <div class="stat">
-          <div class="stat-label">โมเดล AI ปัจจุบัน (จากหลังบ้าน)</div>
-          <div id="stat-model" class="stat-value">—</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">ค่าใช้จ่าย AI สะสม (USD)</div>
-          <div id="stat-cost" class="stat-value">—</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">จำนวนรอบล่าสุดที่โหลดได้</div>
-          <div id="stat-rounds" class="stat-value">—</div>
+        <div class="grid-3">
+          <div class="stat">
+            <div class="stat-label">Bid</div>
+            <div id="val-bid" class="stat-value">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Ask</div>
+            <div id="val-ask" class="stat-value">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">เวลาอ้างอิงราคา</div>
+            <div id="val-quote-time" class="stat-value" style="font-size:14px">—</div>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>รายละเอียดรอบล่าสุด</h2>
-        <div id="latest-round" class="muted">ยังไม่มีข้อมูลรอบที่เลือก</div>
-      </div>
-    </section>
-
-    <!-- History -->
-    <section id="panel-history" hidden>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <h2>ประวัติรอบวิเคราะห์ Scalping</h2>
-          <button id="btn-refresh-history" class="btn btn-sm" type="button">โหลดใหม่</button>
+          <h2>แผน Scalping ล่าสุด</h2>
+          <span id="plan-badge" class="badge">กำลังโหลด...</span>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>แถว</th>
-                <th>เวลา</th>
-                <th>สถานะ</th>
-                <th>ฝั่ง</th>
-                <th>AI</th>
-                <th>ผลลัพธ์</th>
-              </tr>
-            </thead>
-            <tbody id="history-body">
-              <tr><td colspan="6" class="muted">ยังไม่มีข้อมูล</td></tr>
-            </tbody>
-          </table>
+        <div class="grid-2">
+          <div class="stat">
+            <div class="stat-label">ฝั่ง (Side)</div>
+            <div id="val-side" class="stat-value">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">สถานะ (Status)</div>
+            <div id="val-status" class="stat-value">—</div>
+          </div>
         </div>
+        <div class="grid-3">
+          <div class="stat">
+            <div class="stat-label">Entry</div>
+            <div id="val-entry" class="stat-value">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">SL</div>
+            <div id="val-sl" class="stat-value">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">TP</div>
+            <div id="val-tp" class="stat-value">—</div>
+          </div>
+        </div>
+        <p id="val-round-time" class="muted" style="margin-top:10px">เวลารอบ: —</p>
+        <p id="summary-error" class="muted" style="margin-top:6px;color:var(--bad)" hidden></p>
       </div>
     </section>
 
-    <!-- Rules / Method -->
+    <!-- Rules / Scope -->
     <section id="panel-rules" hidden>
       <div class="card">
-        <h2>วิธีวิเคราะห์ Chart2Plan Scalping</h2>
+        <h2>ขอบเขตข้อมูลหน้าสาธารณะ</h2>
         <div class="kv-list">
-          <div class="kv-row"><span class="kv-key">สินทรัพย์</span><span class="kv-val">XAU/USD (Eightcap MT5)</span></div>
-          <div class="kv-row"><span class="kv-key">กรอบเวลา</span><span class="kv-val">M15 คัดเทรนด์ · M5 บริบท · M1 ยืนยันแท่งปิด</span></div>
-          <div class="kv-row"><span class="kv-key">โหมดการเข้าถึงจากหน้านี้</span><span class="kv-val">Read-Only ผ่าน Worker v23 (ต้องล็อกอิน)</span></div>
-          <div class="kv-row"><span class="kv-key">การสั่งวิเคราะห์ใหม่ / Push</span><span class="kv-val">ปิดไว้จาก GitHub Pages เพื่อความปลอดภัย</span></div>
-          <div class="kv-row"><span class="kv-key">การแจ้งเตือนติดตาม</span><span class="kv-val">ปิดเป็นค่าเริ่มต้น (ส่งเฉพาะแผนใหม่)</span></div>
+          <div class="kv-row"><span class="kv-key">ข้อมูลที่เปิดดูได้ทันที</span><span class="kv-val">ราคา XAU/USD + แผนล่าสุด (ฝั่ง, สถานะ, Entry, SL, TP)</span></div>
+          <div class="kv-row"><span class="kv-key">ข้อมูลที่ยังจำกัดสิทธิ์ (401)</span><span class="kv-val">ประวัติรอบ, ค่าใช้จ่าย AI, เหตุผล AI, รายละเอียดระบบ</span></div>
+          <div class="kv-row"><span class="kv-key">การสั่งวิเคราะห์ใหม่ / Push</span><span class="kv-val">ปิดไว้จากหน้านี้</span></div>
+          <div class="kv-row"><span class="kv-key">การแคชข้อมูล</span><span class="kv-val">แคช 15 วินาทีบน Worker v24</span></div>
         </div>
       </div>
     </section>
@@ -314,9 +228,8 @@
     <section id="panel-notify" hidden>
       <div class="card">
         <span class="badge">PWA · Android & Browser</span>
-        <h2>การติดตั้งแอปและสถานะแจ้งเตือน</h2>
-        <p class="muted">หน้านี้รันอยู่บน <code>/Chart2Plan/scalping/</code> แยกจาก Allindy และ 2 More โดยไม่สลับไป Apps Script</p>
-        <div class="grid-2" style="margin-top:12px">
+        <h2>ติดตั้งแอปและทดสอบแจ้งเตือนในเครื่อง</h2>
+        <div class="grid-2">
           <div class="stat">
             <div class="stat-label">Service Worker</div>
             <div id="sw-status" class="stat-value" style="font-size:14px">กำลังตรวจ...</div>
@@ -334,9 +247,9 @@
       </div>
     </section>
 
-    <footer>Chart2Plan Scalping · Authenticated Read-Only Dashboard · ไม่มีข้อมูลตัวอย่างแทนข้อมูลสด</footer>
+    <footer>Chart2Plan Scalping · Public Allowlist Summary · ข้อมูลจริงจาก Worker v24 (ไม่มีข้อมูลตัวอย่าง)</footer>
   </main>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
