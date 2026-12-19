@@ -13,7 +13,7 @@
   <meta name="application-name" content="C2P Scalping">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.json">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -33,6 +33,106 @@
       border: 0;
       background: #111519;
     }
+    #c2p-bell-btn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      z-index: 9998;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 180, 132, 0.55);
+      background: rgba(17, 21, 25, 0.92);
+      color: #f3e5c8;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    #c2p-bell-btn.is-on {
+      border-color: rgba(74, 222, 128, 0.7);
+      color: #bbf7d0;
+    }
+    #c2p-notify-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+    }
+    #c2p-notify-backdrop.open { display: flex; }
+    #c2p-notify-card {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 180, 132, 0.35);
+      background: #171c22;
+      color: #f5f5f4;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    #c2p-notify-card h2 {
+      font-size: 16px;
+      margin-bottom: 6px;
+      color: #d4b484;
+    }
+    #c2p-notify-card p {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+    #c2p-notify-code {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 180, 132, 0.35);
+      background: #0f1318;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .c2p-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .c2p-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .c2p-btn-primary {
+      background: #d4b484;
+      color: #111519;
+    }
+    .c2p-btn-secondary {
+      background: #252c35;
+      color: #e2e8f0;
+    }
+    .c2p-btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    #c2p-notify-status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #fde68a;
+      min-height: 18px;
+    }
   </style>
 </head>
 <body>
@@ -42,10 +142,172 @@
     allow="clipboard-read; clipboard-write; fullscreen"
     allowfullscreen
   ></iframe>
+
+  <button id="c2p-bell-btn" type="button" aria-label="ตั้งค่าแจ้งเตือนออเดอร์">
+    <span id="c2p-bell-icon">🔔</span>
+    <span id="c2p-bell-label">เปิดแจ้งเตือน</span>
+  </button>
+
+  <div id="c2p-notify-backdrop" role="dialog" aria-modal="true" aria-labelledby="c2p-notify-title">
+    <div id="c2p-notify-card">
+      <h2 id="c2p-notify-title">แจ้งเตือนออเดอร์ Scalping</h2>
+      <p id="c2p-notify-desc">รับการแจ้งเตือนเข้ามือถือเมื่อมีแผนหรือออเดอร์ใหม่ ใช้รหัสเข้าแอป Scalping เดิมเพื่อยืนยันตัวตนครับ</p>
+      <input id="c2p-notify-code" type="password" inputmode="text" autocomplete="current-password" placeholder="รหัสเข้าแอป Scalping">
+      <div class="c2p-actions">
+        <button id="c2p-enable-btn" class="c2p-btn c2p-btn-primary" type="button">เปิดแจ้งเตือน</button>
+        <button id="c2p-disable-btn" class="c2p-btn c2p-btn-danger" type="button" hidden>ปิดแจ้งเตือน</button>
+        <button id="c2p-close-btn" class="c2p-btn c2p-btn-secondary" type="button">ปิด</button>
+      </div>
+      <div id="c2p-notify-status"></div>
+    </div>
+  </div>
+
   <script>
+    const WORKER_BASE = 'https://chart2plan-scalping.bass1135.workers.dev';
+    const TOKEN_KEY = 'c2p_scalping_push_token';
+    const bellBtn = document.getElementById('c2p-bell-btn');
+    const bellLabel = document.getElementById('c2p-bell-label');
+    const backdrop = document.getElementById('c2p-notify-backdrop');
+    const codeInput = document.getElementById('c2p-notify-code');
+    const enableBtn = document.getElementById('c2p-enable-btn');
+    const disableBtn = document.getElementById('c2p-disable-btn');
+    const closeBtn = document.getElementById('c2p-close-btn');
+    const statusEl = document.getElementById('c2p-notify-status');
+
+    function setStatus(msg) {
+      statusEl.textContent = msg || '';
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const output = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i++) output[i] = rawData.charCodeAt(i);
+      return output;
+    }
+
+    async function getReg() {
+      if (!('serviceWorker' in navigator)) throw new Error('เบราว์เซอร์นี้ไม่รองรับ Service Worker');
+      return navigator.serviceWorker.register('./sw.js');
+    }
+
+    async function refreshBellState() {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('./');
+        const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+        if (sub) {
+          bellBtn.classList.add('is-on');
+          bellLabel.textContent = 'แจ้งเตือนเปิดอยู่';
+          disableBtn.hidden = false;
+        } else {
+          bellBtn.classList.remove('is-on');
+          bellLabel.textContent = 'เปิดแจ้งเตือน';
+          disableBtn.hidden = true;
+        }
+      } catch (_) {}
+    }
+
+    async function ensureToken() {
+      let token = sessionStorage.getItem(TOKEN_KEY) || '';
+      const code = codeInput.value.trim();
+      if (code) {
+        const res = await fetch(WORKER_BASE + '/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) throw new Error(data.error || 'รหัสเข้าแอปไม่ถูกต้อง');
+        token = data.token;
+        sessionStorage.setItem(TOKEN_KEY, token);
+      }
+      if (!token) throw new Error('กรุณากรอกรหัสเข้าแอป Scalping');
+      return token;
+    }
+
+    async function apiPush(path, token, payload) {
+      const res = await fetch(WORKER_BASE + path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(payload || {})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        throw new Error('กรุณากรอกรหัสเข้าแอปใหม่');
+      }
+      if (!res.ok) throw new Error(data.error || ('ผิดพลาด HTTP ' + res.status));
+      return data;
+    }
+
+    enableBtn.addEventListener('click', async () => {
+      enableBtn.disabled = true;
+      setStatus('กำลังเชื่อมต่อแจ้งเตือน...');
+      try {
+        if (!('Notification' in window) || !('PushManager' in window)) {
+          throw new Error('กรุณาเปิดผ่าน Google Chrome หรือติดตั้งเป็นแอปก่อน');
+        }
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') throw new Error('ยังไม่ได้อนุญาตการแจ้งเตือนในเบราว์เซอร์');
+        const token = await ensureToken();
+        const keyRes = await apiPush('/api/push/key', token, {});
+        if (!keyRes.key) throw new Error('ไม่พบ VAPID public key จาก Worker');
+        const reg = await getReg();
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyRes.key)
+        });
+        await apiPush('/api/push/add', token, sub.toJSON());
+        codeInput.value = '';
+        setStatus('เปิดแจ้งเตือนออเดอร์เรียบร้อยแล้วครับ');
+        await refreshBellState();
+      } catch (err) {
+        setStatus(err && err.message ? err.message : 'เปิดแจ้งเตือนไม่สำเร็จ');
+      } finally {
+        enableBtn.disabled = false;
+      }
+    });
+
+    disableBtn.addEventListener('click', async () => {
+      disableBtn.disabled = true;
+      setStatus('กำลังปิดแจ้งเตือน...');
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('./');
+        const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+        if (sub) {
+          const token = await ensureToken();
+          await apiPush('/api/push/remove', token, sub.toJSON()).catch(() => {});
+          await sub.unsubscribe();
+        }
+        setStatus('ปิดแจ้งเตือนแล้วครับ');
+        await refreshBellState();
+      } catch (err) {
+        setStatus(err && err.message ? err.message : 'ปิดแจ้งเตือนไม่สำเร็จ');
+      } finally {
+        disableBtn.disabled = false;
+      }
+    });
+
+    bellBtn.addEventListener('click', () => {
+      setStatus('');
+      backdrop.classList.add('open');
+      refreshBellState();
+    });
+    closeBtn.addEventListener('click', () => backdrop.classList.remove('open'));
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.classList.remove('open');
+    });
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => refreshBellState())
+          .catch(() => {});
       });
     }
   </script>
